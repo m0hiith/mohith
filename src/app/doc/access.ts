@@ -44,7 +44,7 @@ async function takeAttempt() {
     const response = await fetch(endpoint, {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify(["EVAL", script, "portfolio:doc:pin-attempts", "1", String(windowSeconds)]),
+      body: JSON.stringify(["EVAL", script, 1, "portfolio:doc:pin-attempts", windowSeconds]),
       cache: "no-store",
       signal: AbortSignal.timeout(3000),
     });
