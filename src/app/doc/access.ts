@@ -37,8 +37,8 @@ const windowSeconds = 15 * 60;
 const maxAttempts = 5;
 
 async function takeAttempt() {
-  const endpoint = process.env.DOC_REDIS_REST_URL;
-  const token = process.env.DOC_REDIS_REST_TOKEN;
+  const endpoint = process.env.DOC_REDIS_REST_URL ?? process.env.KV_REST_API_URL;
+  const token = process.env.DOC_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN;
   if (endpoint && token) {
     const script = "local n = redis.call('INCR', KEYS[1]); if n == 1 then redis.call('EXPIRE', KEYS[1], ARGV[1]) end; return n";
     const response = await fetch(endpoint, {
@@ -64,7 +64,9 @@ async function takeAttempt() {
 export async function unlockDocuments(pin: string) {
   const expected = process.env.DOC_PIN;
   const key = signingKey();
-  if (!key || !expected || !/^\d{4}$/.test(expected) || !process.env.DOC_FILES_DIR) {
+  const storageConfigured = process.env.DOC_FILES_DIR ||
+    (process.env.BLOB_STORE_ID && process.env.BLOB_READ_WRITE_TOKEN);
+  if (!key || !expected || !/^\d{4}$/.test(expected) || !storageConfigured) {
     return { error: "unavailable" };
   }
 

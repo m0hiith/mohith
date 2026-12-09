@@ -44,10 +44,18 @@ Visit `/doc` for the PIN-protected document library. Set these server-side varia
 | --- | --- |
 | `DOC_PIN` | Four-digit PIN |
 | `DOC_SESSION_SECRET` | 64 hex characters, generated with `openssl rand -hex 32` |
-| `DOC_FILES_DIR` | Absolute path to the private directory containing the original PDF filenames |
+| `DOC_FILES_DIR` | For local files or a mounted volume, absolute path to the private directory containing the original PDF filenames |
+| `BLOB_STORE_ID` | For Vercel, the connected private Blob store's ID |
+| `BLOB_READ_WRITE_TOKEN` | Server-only token provisioned by the private Blob store |
 | `DOC_REDIS_REST_URL` | Redis HTTPS REST endpoint with EVAL support, required in production |
 | `DOC_REDIS_REST_TOKEN` | Bearer token for that endpoint, required in production |
 
-Mount the PDF directory on the server outside the deployment and public asset
-directories. Serve the site over HTTPS. Production unlocks require the shared
-rate limiter, which permits five attempts per 15-minute window for the vault.
+On Vercel, connect a **private** Blob store and upload each PDF with the pathname
+`doc/<id>.pdf`, using the IDs in `src/app/doc/documents.ts`. Leave
+`DOC_FILES_DIR` unset in Vercel. The Upstash Redis Marketplace integration also
+works through the `KV_REST_API_URL` and `KV_REST_API_TOKEN` it provisions.
+
+For a mounted filesystem, keep the PDFs outside the deployment and public asset
+directories. In either setup, serve the site over HTTPS. Production unlocks
+require the shared rate limiter, which permits five attempts per 15-minute window
+for the vault.

@@ -12,16 +12,41 @@ export async function GET(request: NextRequest, { params }: RouteContext<"/doc/f
 
   const { id } = await params;
   const document = documentGroups.flatMap((group) => group.files).find(([key]) => key === id);
-  const directory = process.env.DOC_FILES_DIR;
-  if (!document || !directory) {
+  if (!document) {
     return new Response(null, { status: 404, headers: privateHeaders });
   }
 
   const filename = `${document[1]}.pdf`;
-  const file = await open(join(directory, filename)).catch(() => null);
-  if (!file) return new Response(null, { status: 404, headers: privateHeaders });
+  const directory = process.env.DOC_FILES_DIR;
+  let stream: ReadableStream<Uint8Array>;
 
-  const stream = Readable.toWeb(file.createReadStream()) as unknown as ReadableStream<Uint8Array>;
+  if (directory) {
+    const file = await open(join(directory, filename)).catch(() => null);
+    if (!file) return new Response(null, { status: 404, headers: privateHeaders });
+    stream = Readable.toWeb(file.createReadStream()) as unknown as ReadableStream<Uint8Array>;
+  } else {
+    const store = process.env.BLOB_STORE_ID?.replace(/^store_/, "").toLowerCase();
+    const token = process.env.BLOB_READ_WRITE_TOKEN;
+    if (!store || !/^[a-z0-9]+$/i.test(store) || !token) {
+      return new Response("Document storage is unavailable.", { status: 503, headers: privateHeaders });
+    }
+    try {
+      const blob = await fetch(`https://${store}.private.blob.vercel-storage.com/doc/${id}.pdf`, {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store",
+        redirect: "error",
+        signal: request.signal,
+      });
+      if (blob.status === 404) {
+        return new Response(null, { status: 404, headers: privateHeaders });
+      }
+      if (!blob.ok || !blob.body) throw new Error("Could not read private Blob");
+      stream = blob.body;
+    } catch {
+      return new Response("Document storage is unavailable.", { status: 503, headers: privateHeaders });
+    }
+  }
+
   return new Response(stream, {
     headers: {
       ...privateHeaders,
