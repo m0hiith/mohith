@@ -5,6 +5,17 @@ const RESUME_URL =
 
 const nextConfig: NextConfig = {
   transpilePackages: ["three"],
+  async headers() {
+    return [
+      {
+        source: "/doc/:path*",
+        headers: [
+          { key: "Cache-Control", value: "private, no-store" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+        ],
+      },
+    ];
+  },
   async redirects() {
     return [
       {
